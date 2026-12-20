@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,44 +20,130 @@ h1{letter-spacing:5px;color:#65baff}
  margin:35px auto;border:3px solid #168cff;
  box-shadow:0 0 35px #087bff,inset 0 0 30px #087bff;
  display:grid;place-items:center;font-size:45px;
+ transition:.3s;
 }
 .modes{display:flex;gap:12px}
 button{
- flex:1;padding:17px 8px;border-radius:12px;
+ padding:16px 8px;border-radius:12px;
  background:#101a2b;color:white;border:1px solid #31506e;
  font-weight:bold;font-size:14px;
 }
+.modes button{flex:1}
 .blue{border-color:#168cff;box-shadow:0 0 12px #087bff}
 .red{border-color:#ff394d;box-shadow:0 0 12px #ff263e}
-#status{margin:25px 0;color:#8da8c4}
-#talk{width:100%;background:#122c48;border-color:#168cff}
+#status{margin:22px 0;color:#8da8c4;min-height:20px}
+#result{color:#65baff;min-height:24px}
+#talk{width:100%;background:#122c48;border-color:#168cff;margin-top:12px}
+#listen{width:100%;background:#142b22;border-color:#20c982;margin-top:12px}
+button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
 <div class="app">
 <h1>J.A.R.V.I.S.</h1>
 <div class="sub">PERSONAL INTELLIGENCE SYSTEM</div>
+
 <div class="core" id="core">◉</div>
+
 <div class="modes">
-<button class="blue" onclick="mode('JARVIS')">🔵 JARVIS</button>
-<button class="red" onclick="mode('ULTRON')">🔴 ULTRON</button>
+<button class="blue" onclick="setMode('JARVIS')">🔵 JARVIS</button>
+<button class="red" onclick="setMode('ULTRON')">🔴 ULTRON</button>
 </div>
+
 <p id="status">SYSTEM ONLINE · AWAITING COMMAND</p>
-<button id="talk" onclick="speak()">INITIALIZE VOICE</button>
+<p id="result">Your assistant is ready.</p>
+
+<button id="listen" onclick="listen()">🎙️ START LISTENING</button>
+<button id="talk" onclick="speak('Hello! Your JARVIS system is ready.')">🔊 TEST VOICE</button>
 </div>
+
 <script>
-function mode(name){
- document.getElementById('status').textContent=name+' MODE ACTIVATED';
- document.getElementById('core').style.borderColor=
- name==='JARVIS'?'#168cff':'#ff394d';
+let currentMode="JARVIS";
+let recognition;
+
+function setMode(name){
+ currentMode=name;
+ const core=document.getElementById("core");
+ core.style.borderColor=name==="JARVIS"?"#168cff":"#ff394d";
+ core.style.boxShadow=name==="JARVIS"
+ ? "0 0 35px #087bff,inset 0 0 30px #087bff"
+ : "0 0 35px #ff263e,inset 0 0 30px #ff263e";
+ document.getElementById("status").textContent=name+" MODE ACTIVATED";
+ speak(name+" mode activated.");
 }
-function speak(){
- const msg=new SpeechSynthesisUtterance(
- 'Hello. Your artificial intelligence system is ready.'
- );
- msg.lang='en-US';
- speechSynthesis.speak(msg);
- document.getElementById('status').textContent='VOICE SYSTEM ACTIVE';
+
+function speak(message){
+ document.getElementById("result").textContent=message;
+ if(!("speechSynthesis" in window)) return;
+ window.speechSynthesis.cancel();
+ const voice=new SpeechSynthesisUtterance(message);
+ voice.lang="en-IN";
+ window.speechSynthesis.speak(voice);
+}
+
+function listen(){
+ const SpeechRecognition=window.SpeechRecognition || window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+  speak("Voice recognition is not supported in this browser. Try another supported browser.");
+  return;
+ }
+
+ recognition=new SpeechRecognition();
+ recognition.lang="en-IN";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+
+ document.getElementById("status").textContent="LISTENING...";
+ recognition.start();
+
+ recognition.onresult=function(event){
+  const command=event.results[0][0].transcript.toLowerCase();
+  document.getElementById("result").textContent="You: "+command;
+  handleCommand(command);
+ };
+
+ recognition.onerror=function(){
+  document.getElementById("status").textContent="MICROPHONE ERROR · TRY AGAIN";
+ };
+
+ recognition.onend=function(){
+  if(document.getElementById("status").textContent==="LISTENING..."){
+   document.getElementById("status").textContent="SYSTEM ONLINE";
+  }
+ };
+}
+
+function handleCommand(command){
+ if(command.includes("hello") || command.includes("hi jarvis")){
+  speak("Hello! How can I help you?");
+ }
+ else if(command.includes("time")){
+  speak("The time is "+new Date().toLocaleTimeString());
+ }
+ else if(command.includes("date")){
+  speak("Today is "+new Date().toDateString());
+ }
+ else if(command.includes("ultron")){
+  setMode("ULTRON");
+ }
+ else if(command.includes("jarvis mode")){
+  setMode("JARVIS");
+ }
+ else if(command.includes("open youtube")){
+  speak("Opening YouTube.");
+  window.open("https://www.youtube.com","_blank");
+ }
+ else if(command.includes("open google")){
+  speak("Opening Google.");
+  window.open("https://www.google.com","_blank");
+ }
+ else if(command.includes("who are you")){
+  speak("I am your personal assistant, JARVIS.");
+ }
+ else{
+  speak("I heard you say "+command+". I do not know that command yet.");
+ }
 }
 </script>
 </body>
